@@ -1,0 +1,12 @@
+# Python packages for the basic RAG demo.
+# Install: .venv\Scripts\python -m pip install -r requirements.txt
+#
+# Needed separately (pip does not install these):
+#   1. Python 3        https://www.python.org/downloads/
+#   2. Ollama app      https://ollama.com/download
+#   3. Models:         ollama pull nomic-embed-text
+#                      ollama pull qwen3:4b
+
+ollama==0.6.5   # Python client that talks to the Ollama app
+numpy==2.5.5    # vector maths for similarity search
+pypdf==7.2.0    # extracts text from the PDF

@@ -1,0 +1,5 @@
+.venv/
+__pycache__/
+# The handbook and the index built from it contain company text
+data/
+index.*

@@ -496,4 +496,4 @@ For agents, score the **whole task** (right result, right tool calls, no harmful
 
 ## Bridge
 
-You can now choose a model, place it and size it, and say what evidence would justify the choice. Your next topic list isn't known yet, so what follows depends on it. Two threads are left open here and will be built on when listed: **systematic evaluation** (section 7) and **defences against prompt injection** (including text hidden in images, section 3).
+You can now choose a model, place it and size it, and say what evidence would justify the choice. The next note, [08 · Memory and context engineering](08-memory-and-context-engineering.md), turns to what you put *into* the chosen model on each call, and shows how to contain untrusted text (including text hidden in images, section 3). **Systematic evaluation** (section 7) is still a later topic.

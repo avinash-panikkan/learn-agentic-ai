@@ -32,7 +32,17 @@ flowchart LR
 
 ### Keyword search (lexical)
 
-Matches the actual words. The standard ranking function is **BM25**: it scores a chunk higher when it contains the query terms many times (term frequency), but weights rare terms more than common ones (so "ERR-4471" matters more than "the"), and adjusts for chunk length. It's the engine behind classic search (Elasticsearch, OpenSearch, PostgreSQL full-text, etc.).
+Matches the actual words. The standard ranking function is **BM25** ("Best Matching 25"), which scores how relevant a chunk is to a query using three signals:
+
+| Signal | Effect on the score |
+|---|---|
+| **Term frequency:** how often a query term appears in the chunk | More is better, but each repeat adds less than the one before |
+| **Rarity:** how few chunks contain the term | Rare terms count for more ("ERR-4471" matters far more than "the") |
+| **Chunk length** | A match in a short chunk counts for more than the same match buried in a long one |
+
+It improves on plain **TF-IDF** (Term Frequency, Inverse Document Frequency), the older method that also rewards frequent and rare terms. The main gains are that repeats stop paying off endlessly and that length is handled in a tunable way.
+
+BM25 is the default ranking in search engines such as Elasticsearch and OpenSearch. Other keyword search systems may rank differently; PostgreSQL's built-in full-text ranking, for example, is not BM25.
 
 - Strong: exact identifiers, names, jargon, rare words.
 - Weak: synonyms and paraphrase ("car" vs "automobile", "days off" vs "leave").
@@ -45,7 +55,7 @@ As in note 04. Strong on paraphrase and intent; weak on exact tokens and rare te
 
 **Why not pick one?** Their failure modes are complementary. Run **both** and merge.
 
-**The merging problem:** BM25 scores and cosine similarities are on different scales, so you can't just add them. A robust, popular answer is **Reciprocal Rank Fusion (RRF)**: ignore the raw scores, use only each result's *rank* in each list:
+**The merging problem:** BM25 scores and cosine similarities are on different scales, so you can't just add them: one would dominate. A robust, popular answer is **Reciprocal Rank Fusion (RRF)**: ignore the raw scores, use only each result's *rank* in each list:
 
 ```
 RRF score(doc) = Σ over lists of 1 / (k + rank_in_list)      # k is a constant, commonly 60
@@ -100,6 +110,64 @@ flowchart TB
 | Speed | Very fast (precomputed) | Slow (per candidate, at query time) |
 | Accuracy | Good for recall | Better for precision |
 | Used on | Whole corpus | Top ~20-100 candidates |
+
+### Under the hood
+
+The embedding model reads each text **alone** and turns it into a vector. The cross-encoder takes the query and one chunk as a **single input**:
+
+```
+bi-encoder:     query → vector        chunk → vector       then compare the two vectors
+cross-encoder:  [query + chunk] → one pass through the model → one score
+```
+
+Because both texts are in the same pass, **attention** can connect words across them (note 01): "contractors" in the question can link to "not eligible" in the passage. A small final layer turns the result into one number. The model learned this from many query and passage pairs labelled by relevance.
+
+```mermaid
+flowchart TB
+    subgraph Bi["Bi-encoder: first stage"]
+        C1[Chunk] --> E1[Encoder] --> V1["Chunk vector, stored in advance"]
+        Q1[Query] --> E2[Encoder] --> V2[Query vector]
+        V1 --> CMP[Compare vectors]
+        V2 --> CMP
+    end
+    subgraph Cross["Cross-encoder: second stage"]
+        P["Query + one chunk together"] --> E3[Encoder] --> SC[Relevance score]
+    end
+```
+*A bi-encoder compares two separately made vectors; a cross-encoder reads both texts at once.*
+
+### Why it costs more
+
+A reranker is not necessarily a bigger model. The expense comes from **how often it must run**, and nothing can be prepared in advance because its input includes the question. For one question over 100,000 chunks:
+
+| Approach | Model runs at question time |
+|---|---|
+| Embedding search | 1 (the query), then cheap vector comparisons |
+| Cross-encoder on every chunk | 100,000 |
+| Embedding search, then rerank the top 50 | 1 + 50 |
+
+### What goes in and what comes out
+
+You pass in pairs of plain text (the library tokenizes them) and get back **one score per pair**. It writes no text. Your code sorts by score and sends the **original text** of the best chunks to the LLM.
+
+```python
+from sentence_transformers import CrossEncoder
+
+model = CrossEncoder("cross-encoder/ms-marco-MiniLM-L6-v2")   # one open model among many
+question = "Will a contractor be paid when sick?"
+chunks = ["Sick leave is paid for up to 10 days per year.",
+          "Contractors get no paid sick leave."]
+scores = model.predict([(question, c) for c in chunks])       # one number per chunk
+ranked = sorted(zip(scores, chunks), reverse=True)
+```
+
+Reading the scores:
+- **The range depends on the model and settings:** it may include negative values, or be normalised to 0-1.
+- **A score is not a percentage of correctness.** Use it to rank chunks for the same question.
+- **Don't compare it with cosine scores;** they are on a different scale.
+- **A high score means "relevant",** not "true" or "current". An outdated policy can score high.
+
+**Input limit:** the question and chunk must fit **together** in the reranker's input limit, which is often a few hundred tokens for small models. Text beyond it may be silently cut off, so choose chunk size with the reranker in mind.
 
 Reranking options: hosted rerank APIs (e.g. from Cohere or Voyage AI, among others), open-source cross-encoder models, or even asking an LLM to score or order the candidates (flexible but slower and costlier).
 
@@ -330,6 +398,8 @@ flowchart TD
 - **Vector-only search for everything**, then wondering why codes and names fail.
 - **Adding scores from different systems** without normalising (use RRF or normalised weights).
 - **Reranking too few candidates**, or expecting it to fix poor first-stage recall.
+- **Reading a reranker score as a probability of being correct**, or comparing it with a cosine score.
+- **Chunks too long for the reranker**, so the part that answers is cut off before it is scored.
 - **Skipping evaluation:** each technique adds cost; keep only those that improve a *measured* result.
 - **Rewriting queries without keeping the original**, so drift goes unnoticed.
 - **Enforcing access control in the prompt** instead of in retrieval filters.

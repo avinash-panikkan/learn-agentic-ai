@@ -838,4 +838,4 @@ flowchart TD
 
 ## Bridge
 
-You can now decide what a model sees, what survives between calls, what it may be trusted with and how to erase it. Your next topic list isn't known yet. Several threads here are waiting for later topics: running the **multi-step agent loop** over this state, **systematic evaluation** of context choices, and **guardrails** against prompt injection.
+You can now decide what a model sees, what survives between calls, what it may be trusted with and how to erase it. The next note, [09 · AI agents](09-ai-agents.md), runs the **multi-step agent loop** over this state, with stop conditions and human approval. **Systematic evaluation** of context choices and **guardrails** against prompt injection are still later topics.

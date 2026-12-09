@@ -46,11 +46,41 @@ of a much larger curriculum, so:
    breaks down.
 6. **Be accurate.** If something is model-, vendor- or version-specific, say
    so. If you aren't sure, say that instead of guessing.
+7. **Add a worked example only where a concept gets too complicated.** This is
+   the exception, not something every topic or section gets. Judge each concept
+   inside a topic separately: add one only if the why, how and diagram would
+   still leave a newcomer unable to follow what actually happens (attention is
+   a typical case). If only one part of a topic is hard, cover just that part.
+   A note may need several worked examples or none. When you do add one:
+   - Follow one small, specific input from start to finish.
+   - Number the steps and show the actual values at each step: what goes in,
+     what happens and what comes out. A general description or a code snippet
+     on its own is not a worked example.
+   - Keep the numbers small enough to check by hand, and say when they are made
+     up or simplified.
+   - End with what the result shows, and where useful what changes if one input
+     changes or the step is left out.
+8. **Brief me in plain words when the working itself is hard.** If the
+   mechanism or its worked example is still difficult to follow, put a short
+   **In plain words** box before it. The same test applies: only for the
+   concepts that need it.
+   - 2 to 4 sentences in everyday language, with no jargon or formulas.
+   - Say what it does, why it matters and what I should do about it when
+     building.
+   - It must make sense to someone who skips the detailed working, without
+     saying anything the detail would contradict.
+
+   Format it as a quote block: `> **In plain words:** ...`
+
+   If the working is past the depth boundary in rule 3, give only the plain
+   words and the boundary line.
 
 ## Structure of each note file
 1. Title, and a one-paragraph "story so far / where this fits"
 2. What you'll be able to do after this note (3–5 bullets)
-3. The story: concept sections in order, each with its why, how and a diagram
+3. The story: concept sections in order, each with its why, how and a diagram.
+   Only concepts that get too complicated also get a worked example (rule 7) or
+   an "In plain words" box (rule 8)
 4. Common mistakes and misconceptions
 5. Key takeaways: the "don't forget this" list
 6. Self-check: 5–8 questions, with answers in a collapsed `<details>` block

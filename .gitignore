@@ -1,0 +1,7 @@
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+
+# Secrets
+.env
